@@ -2,7 +2,7 @@
 
 This 30-day solo engineering project aims to solve a validated real-world problem and document how Codex contributes across eight software development lifecycle stages.
 
-The project is in initialization. The problem, requirements and technology stack remain open. There is no runnable release yet.
+Stage 01 (Understand) is underway. The problem, requirements and technology stack remain open. There is no runnable release yet.
 
 ## Project guide
 

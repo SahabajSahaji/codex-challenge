@@ -42,4 +42,22 @@ Commands below are grouped and sanitized. Personal paths and Git identity values
 
 The owner granted Approval B for the initial local commit. The sandbox blocked the first `git add` index lock. A permitted retry staged the seven named files. `git diff --cached --stat` confirmed the scope and `git diff --cached --check` reported no whitespace errors. Git warned of future LF to CRLF conversion in the working copy.
 
-Output review and stage advancement remain pending. GitHub authentication and Docker engine readiness were not tested. Confirm the official rules and missing session settings before claiming coverage.
+The owner approved initialization after the initial local commit. GitHub authentication and Docker engine readiness were not tested during initialization.
+
+### Publication preparation · 2026-12-15
+
+The owner approved public creation and publication, including replacing the unpublished commit's email. Codex verified repository ownership through GitHub and created the public repository in Brave. Repository-local `git config` and `git commit --amend --no-edit --reset-author` produced `8df333a`. Git confirmed unchanged file contents and noreply author and committer addresses. The README, status, brief and evidence records reflect the approved roadmap and start of discovery. Publish only main via `git push -u origin main` and compare the remote tip with local HEAD using `git ls-remote`.
+
+### Official brief review · 2026-12-15
+
+Follow-up verification on the same date used web search and browser inspection. The organizer page confirmed the two stage names and workshop-relative deadline. Google Forms required authentication. No data was entered. Recorded the source in docs/competition.md and the owner's December deadline in STATUS.md.
+
+The owner requested confirmation of all eight stages before problem discovery. Codex used `git --no-optional-locks status --short --branch`, `git ls-files` and `Get-Content` to inspect the clean repository and owner-supplied summary. Public searches using the rubric wording and targeted Drive and Gmail searches yielded no verified organizer brief. A generic lifecycle list would risk misclassifying evidence, so no stage credit was assigned.
+
+Updated STATUS.md, the evidence index and this record. Exact model selector and reasoning effort remain unconfirmed.
+
+The owner then supplied the official text. Codex compared it with the four records using `Get-Content` and checked the working tree with `git --no-optional-locks status --short`. Searches of public sources and Drive did not verify the middle six stages. Updated the [competition brief](../../docs/competition.md), status, index and this record to distinguish the one-month rule from the 30-day estimate and preserve unknown stage names.
+
+### Lifecycle confirmation · 2026-12-15
+
+The owner subsequently supplied all eight stages and confirmed 31 December 2026 as the project deadline. Codex used patch editing to update the same four files. The schedule is a proposal. Initialization remains separate from stage credit. PowerShell `Select-String` checks confirmed the eight names in order in the brief and index and the deadline in the brief and status. `git diff --check` passed. Exact model selection and reasoning effort remain unconfirmed. Stage 01 awaits approval.

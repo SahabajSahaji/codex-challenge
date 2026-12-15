@@ -2,11 +2,24 @@
 
 ## Coverage
 
-The owner reports eight lifecycle stages. Their official names and boundaries are unconfirmed. No stage credit is claimed. Once confirmed, map each stage to its records, verification results and owner review status here.
+The [owner-confirmed lifecycle](../docs/competition.md#project-lifecycle) has eight stages. Initialization is recorded separately.
+
+| Stage | Review status | Evidence |
+| --- | --- | --- |
+| 01 Understand | In progress | [002 · Problem discovery](01-understand/002-discovery.md) |
+| 02 Plan | Not started | — |
+| 03 Design | Not started | — |
+| 04 Build | Not started | — |
+| 05 Test | Not started | — |
+| 06 Review | Not started | — |
+| 07 Deploy | Not started | — |
+| 08 Automate | Not started | — |
+
+## Preparation
 
 | Record | Scope | Review |
 | --- | --- | --- |
-| [001 · Project initialization](initialization/001-project-initialization.md) | Repository inspection and approved documentation setup | Structure authorized, output pending review |
+| [001 · Project initialization](initialization/001-project-initialization.md) | Repository inspection and approved documentation setup | Initialization approved |
 
 ## Recording work
 
