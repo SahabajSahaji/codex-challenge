@@ -6,7 +6,7 @@ The [owner-confirmed lifecycle](../docs/competition.md#project-lifecycle) has ei
 
 | Stage | Review status | Evidence |
 | --- | --- | --- |
-| 01 Understand | In progress | [002 · Problem discovery](01-understand/002-discovery.md) |
+| 01 Understand | In progress | [002 · Problem discovery](01-understand/002-discovery.md), [003 · Webcam lighting feasibility](01-understand/003-webcam-lighting.md), [004 · Desktop feasibility](01-understand/004-desktop.md), [005 · Live test](01-understand/005-lighting-test.md), [006 · Camera FPS](01-understand/006-camera-fps.md), [007 · Brightness](01-understand/007-brightness.md), [008 · Automatic FPS](01-understand/008-auto.md), [009 · OBS and Meet](01-understand/009-meet-obs.md) |
 | 02 Plan | Not started | — |
 | 03 Design | Not started | — |
 | 04 Build | Not started | — |
