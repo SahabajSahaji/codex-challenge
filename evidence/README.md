@@ -25,4 +25,4 @@ The [owner-confirmed lifecycle](../docs/competition.md#project-lifecycle) has ei
 
 Use the [task template](TEMPLATE.md) for significant work. Add a record to this index when the work occurs. Keep failed checks and unresolved questions visible. Explain how the capability helped and why the selected effort suited the task when that rationale is known.
 
-Confirm settings from the interface or owner for each run. Mark missing information as unconfirmed. Remove secrets, personal data and private paths before publication.
+For future runs, append verified settings, capabilities and observed outcomes to the [model usage register](model-usage.md). Reference each run ID in the task record. Use only explicit owner confirmation or verified runtime metadata for that run. Mark unverified fields as `Unconfirmed`. Remove secrets, personal data and private paths before publication.

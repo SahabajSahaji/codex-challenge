@@ -56,7 +56,7 @@ For each significant task, record:
 
 - Lifecycle stage and task objective.
 
-- Actual model and reasoning effort used, as confirmed by the user or interface.
+- Model and reasoning effort recorded under the Model and Reasoning-Effort Tracking rules.
 
 - Codex capabilities used.
 
@@ -89,3 +89,40 @@ Store sanitized evidence in the appropriate evidence directory.
 The project owner makes final decisions about requirements, architecture, dependencies, commits, deployment and scope.
 
 Do not proceed to the next lifecycle stage until the current stage has been reviewed and approved.
+
+
+## Model and Reasoning-Effort Tracking
+
+### Historical evidence
+
+- Preserve all previous model usage records and their uncertainty exactly as recorded.
+- Never attempt to recover, reconstruct, backfill or retroactively assign historical model information.
+
+### Before each significant task
+
+- Verify the model name and reasoning effort independently for each run. Use only explicit project owner confirmation or verified runtime metadata for that run.
+- Request missing settings from the owner when needed. Mark each unverified field as `Unconfirmed`.
+- Never guess settings from model family, task complexity, response quality, execution time or previous runs.
+- Record the actual selection rationale when known. Never invent one.
+
+### After each significant task
+
+Append a row for each run to `evidence/model-usage.md` using these fields in order.
+
+- Run ID
+- Lifecycle stage
+- Task
+- Model
+- Reasoning effort
+- Selection rationale
+- Codex capabilities used
+- Verification source
+- Outcome
+- Evidence reference
+
+### Recording rules
+
+- Assign unique sequential run IDs. Keep the register append-only.
+- If either setting changes during a task, record a separate run and the reason for the change when known.
+- Record only capabilities actually used and observed outcomes, including failures, partial completion and unresolved limitations. Never report expected results as outcomes.
+- Link each run to its task evidence. Exclude credentials, private data and confidential runtime information.

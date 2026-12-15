@@ -8,9 +8,10 @@
 
 ## Codex usage
 
-| Run | Confirmed model | Reasoning effort | Confirmation source | Selection rationale | Capabilities and purpose |
-| --- | --- | --- | --- | --- | --- |
-| [Run] | [Model or unconfirmed] | [Effort or unconfirmed] | [Owner or interface] | [Known rationale or unknown] | [Contribution] |
+- Run ID(s)
+- Relative link to the model usage register
+- Capabilities used and their contribution
+- Important decisions and trade-offs
 
 ## Decisions and changes
 
