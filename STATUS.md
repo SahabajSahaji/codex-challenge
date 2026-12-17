@@ -1,6 +1,6 @@
 # Project status
 
-**2026-12-18 · Stage 04 — Build · In review · Smart Break Recovery**
+**2026-12-18 · Stage 05 — Test · In progress · Smart Break Recovery**
 
 **Project deadline: 31 December 2026.** The [approved roadmap](docs/competition.md#project-lifecycle) targets submission readiness by 29 December to allow two days for corrections.
 
@@ -14,7 +14,8 @@
 | 01 Understand | Owner approved Smart Break Recovery and closed the stage on 17 December. [Decision](evidence/01-understand/013-closure.md) |
 | 02 Plan | Owner approved the [MVP scope, Chrome extension direction, acceptance criteria and milestones](docs/plan.md). [Closure](evidence/02-plan/015-closure.md) |
 | 03 Design | Owner approved the [architecture, permissions and data flow](docs/design.md). [Closure](evidence/03-design/018-closure.md) |
-| 04 Build | Owner authorized completion and independent testing of the approved MVP. [Version 0.2.0 and checks](evidence/04-build/021-complete-build.md) cover R1–R7. |
+| 04 Build | Owner approved [v0.2.0](evidence/04-build/021-complete-build.md) and [closed Build](evidence/04-build/022-closure.md) on 18 December. |
+| 05 Test | Owner authorized [Chrome then Brave testing](evidence/05-test/023-browser-tests.md) of the same build against R1–R7. |
 
 ## Review checklist
 
@@ -26,6 +27,6 @@
 
 Smart Break Recovery aims to help people resume a chosen task after a planned digital break. The [candidate comparison](evidence/01-understand/012-comparison.md) informed the selection. Behavioral effectiveness remains unverified.
 
-**Stage 04 remains open.** The [extension](README.md#try-the-initial-build) now supports safe return, manual recovery, explicit confirmation, restart delay, abandonment and dismissal. The [reported Chrome focus rejection](evidence/04-build/020-manual-checks.md) has a tested fallback for a live popup in one normal window. The original desktop session has not been retested. R3 still needs 5/5 visible five-minute trials separately in Chrome and Brave. Native alert interaction and a full desktop keyboard run remain unverified. See the [approved acceptance criteria](docs/plan.md#release-acceptance).
+**Stage 05 remains open.** The [test report](evidence/05-test/023-browser-tests.md) separates browser results from Windows banner delivery. [Release acceptance](docs/plan.md#release-acceptance) still requires one visible alert within 0–10 seconds in 5/5 five-minute trials per browser (R3) and a fresh-install keyboard demo including native setup (R7). The [earlier Chrome start rejection](evidence/04-build/020-manual-checks.md) did not recur in the isolated desktop test. The original profile remains unverified.
 
 The webcam prototype is frozen. Its [assessment](evidence/01-understand/010-conclusion.md) remains available as discovery evidence.

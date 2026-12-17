@@ -2,7 +2,7 @@
 
 This 30-day solo engineering project aims to solve a validated real-world problem and document how Codex contributes across eight software development lifecycle stages.
 
-**Smart Break Recovery** aims to help people resume their intended work after a planned digital break. The owner [closed Stage 01](evidence/01-understand/013-closure.md), approved the [Stage 02 plan](docs/plan.md) and [Stage 03 design](docs/design.md), and [closed Design](evidence/03-design/018-closure.md). Stage 04 is in progress for Chrome (primary) and Brave (secondary). The webcam prototype belongs to an earlier, closed candidate.
+**Smart Break Recovery** aims to help people resume their intended work after a planned digital break. The owner [closed Stage 01](evidence/01-understand/013-closure.md), approved the [Stage 02 plan](docs/plan.md) and [Stage 03 design](docs/design.md), and [closed Build](evidence/04-build/022-closure.md). [Stage 05 testing](evidence/05-test/023-browser-tests.md) is in progress for Chrome (primary) and Brave (secondary). The webcam prototype belongs to an earlier, closed candidate.
 
 ## Try the initial build
 
