@@ -9,7 +9,7 @@ The [owner-confirmed lifecycle](../docs/competition.md#project-lifecycle) has ei
 | 01 Understand | Approved and closed | [013 · Owner decision](01-understand/013-closure.md), [012 · Candidate comparison](01-understand/012-comparison.md), [011 · New problem search](01-understand/011-discovery.md), [010 · Conclusion](01-understand/010-conclusion.md), [002 · Problem discovery](01-understand/002-discovery.md), [003 · Webcam lighting feasibility](01-understand/003-webcam-lighting.md), [004 · Desktop feasibility](01-understand/004-desktop.md), [005 · Live test](01-understand/005-lighting-test.md), [006 · Camera FPS](01-understand/006-camera-fps.md), [007 · Brightness](01-understand/007-brightness.md), [008 · Automatic FPS](01-understand/008-auto.md), [009 · OBS and Meet](01-understand/009-meet-obs.md) |
 | 02 Plan | Approved and closed | [015 · Closure](02-plan/015-closure.md), [014 · MVP plan](02-plan/014-plan.md) |
 | 03 Design | Approved and closed | [018 · Closure](03-design/018-closure.md), [017 · Browser scope](03-design/017-browsers.md), [016 · Architecture, permissions and data flow](03-design/016-design.md) |
-| 04 Build | Not started | — |
+| 04 Build | R1–R3 in review | [019 · Initial extension and checks](04-build/019-initial-build.md) |
 | 05 Test | Not started | — |
 | 06 Review | Not started | — |
 | 07 Deploy | Not started | — |
