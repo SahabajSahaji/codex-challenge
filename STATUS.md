@@ -1,6 +1,6 @@
 # Project status
 
-**2026-12-16 · Stage 01 — Understand · In progress**
+**2026-12-17 · Stage 01 — Understand · Closed · Smart Break Recovery**
 
 **Project deadline: 31 December 2026.** The [approved roadmap](docs/competition.md#project-lifecycle) targets submission readiness by 29 December to allow two days for corrections.
 
@@ -11,22 +11,18 @@
 | Initial commit | `8df333a` in the [public repository](https://github.com/SahabajSahaji/codex-challenge) |
 | Close initialization | Approved by owner |
 | Confirm all eight lifecycle stages | Owner confirmed all eight stages and purposes. |
-| 01 Understand | Owner approved the roadmap and discovery on 15 December. [Discovery record](evidence/01-understand/002-discovery.md) |
+| 01 Understand | Owner approved Smart Break Recovery and closed the stage on 17 December. [Decision](evidence/01-understand/013-closure.md) |
 
 ## Review checklist
 
 - [x] Owner accepts the documentation structure and initialization record.
-- [ ] Confirm the model and reasoning effort for each session where available. Keep gaps explicit.
+- [x] Preserve verified settings and explicitly mark gaps in the [usage register](evidence/model-usage.md).
 - [x] Record the owner's lifecycle and deadline.
 
-[Webcam lighting feasibility](evidence/01-understand/003-webcam-lighting.md) assessed. Owner review and comparison with available tools remain open. No scope, stack or release target has been selected.
+## Project decision
 
-[Local demo](evidence/01-understand/005-lighting-test.md) measured 16.91 FPS at 1080p with lighting and 16.92 FPS without it. The 30 FPS target remains unmet. Stage 01 review is pending.
+Smart Break Recovery aims to help people resume a chosen task after a planned digital break. The [candidate comparison](evidence/01-understand/012-comparison.md) informed the selection. Behavioral effectiveness remains unverified.
 
-[Exposure retest](evidence/01-understand/006-camera-fps.md) reached 29.99 FPS for 47.69 seconds with a darker input. Full duration and visual quality remain open.
+**Stage 02 — Plan has not started.** Await the owner’s instruction to resume. Requirements, architecture and release scope remain open.
 
-[Brightness correction](evidence/01-understand/007-brightness.md) matched sampled automatic brightness near 30 FPS. The adaptive version has only a partial run. Image detail and continuous lighting need review.
-
-[Automatic FPS retest](evidence/01-understand/008-auto.md) completed 60.02 seconds at 1080p, 16.91 FPS. Sampled brightness stayed close and temporal variation declined. Owner visual review pending.
-
-[OBS and Meet test](evidence/01-understand/009-meet-obs.md) reached a second session at 960 × 540 with severe lag. Meet offered at most 720p sending. Audio sync remains unverified. Stage 01 remains open.
+The webcam prototype is frozen. Its [assessment](evidence/01-understand/010-conclusion.md) remains available as discovery evidence.
