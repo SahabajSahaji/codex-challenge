@@ -1,6 +1,6 @@
 # Project status
 
-**2026-12-17 · Stage 01 — Understand · Closed · Smart Break Recovery**
+**2026-12-17 · Stage 02 — Plan · Closed · Smart Break Recovery**
 
 **Project deadline: 31 December 2026.** The [approved roadmap](docs/competition.md#project-lifecycle) targets submission readiness by 29 December to allow two days for corrections.
 
@@ -12,6 +12,7 @@
 | Close initialization | Approved by owner |
 | Confirm all eight lifecycle stages | Owner confirmed all eight stages and purposes. |
 | 01 Understand | Owner approved Smart Break Recovery and closed the stage on 17 December. [Decision](evidence/01-understand/013-closure.md) |
+| 02 Plan | Owner approved the [MVP scope, Chrome extension direction, acceptance criteria and milestones](docs/plan.md). [Closure](evidence/02-plan/015-closure.md) |
 
 ## Review checklist
 
@@ -23,6 +24,6 @@
 
 Smart Break Recovery aims to help people resume a chosen task after a planned digital break. The [candidate comparison](evidence/01-understand/012-comparison.md) informed the selection. Behavioral effectiveness remains unverified.
 
-**Stage 02 — Plan has not started.** Await the owner’s instruction to resume. Requirements, architecture and release scope remain open.
+**Stage 02 is closed.** Stage 03 has not started. Wait for the owner to authorize Design.
 
 The webcam prototype is frozen. Its [assessment](evidence/01-understand/010-conclusion.md) remains available as discovery evidence.
