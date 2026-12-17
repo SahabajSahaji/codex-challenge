@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Smart Break Recovery",
-  "description": "Save your next action and get a reminder when your break ends.",
-  "version": "0.1.0",
+  "description": "Plan a short break, return to your work tab and see how long it takes to restart.",
+  "version": "0.2.0",
   "minimum_chrome_version": "127",
   "incognito": "not_allowed",
   "permissions": ["activeTab", "storage", "alarms", "notifications"],
@@ -13,7 +13,7 @@
     "default_icon": "icon.png"
   },
   "commands": {
-    "_execute_action": { "suggested_key": { "default": "Alt+Shift+B" } }
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+Y" } }
   },
   "background": { "service_worker": "worker.js", "type": "module" },
   "content_security_policy": {

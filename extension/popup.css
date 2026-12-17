@@ -8,7 +8,7 @@
   background: #fcfdfb;
 }
 
-body { margin: 0; width: 352px; font: inherit; }
+body { margin: 0; width: 360px; font: inherit; }
 header, .label, .choices, .choices label { display: flex; align-items: center; gap: 8px; }
 header {
   padding: 16px 20px;
@@ -74,11 +74,23 @@ button {
 }
 button:hover { background: #07493f; }
 button:disabled { cursor: wait; opacity: .65; }
-#cancel { background: transparent; color: var(--green); border-color: var(--border); }
-#cancel:hover { background: #f0f5f3; }
+button.secondary { background: transparent; color: var(--green); border-color: var(--border); }
+button.secondary:hover { background: #f0f5f3; }
+#decisions button + button { margin-top: 8px; }
+button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+button.quiet:hover { color: #8f2c16; background: #fff0eb; }
+#delivery { color: #744100; margin: 0 0 10px; }
+#elapsed { font-size: 30px; font-weight: 650; color: var(--green); overflow-wrap: anywhere; }
 :focus-visible, .choices label:has(:focus-visible) { outline: 3px solid #266ec7; outline-offset: 2px; }
 h1:focus { outline: none; }
 #time { color: var(--green); font-variant-numeric: tabular-nums; }
 .note { margin: 16px 0; padding: 14px; background: #e5f5ee; border-radius: 12px; }
 .note strong { font-size: 13px; color: var(--green); }
-#saved { font-size: 17px; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#saved {
+  font-size: 17px;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 125px;
+  overflow-y: auto;
+}

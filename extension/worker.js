@@ -10,13 +10,23 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     return false;
   }
   // Keep the channel open for Chrome versions without promise-based replies.
-  dispatch(message).then(reply);
+  dispatch(message, { url: sender.url, documentId: sender.documentId }).then(reply);
   return true;
 });
 
 chrome.alarms?.onAlarm?.addListener(({ name }) => dispatch({ type: "alarm", name }));
 chrome.notifications?.onClicked?.addListener(id => dispatch({ type: "click", id }));
 chrome.notifications?.onClosed?.addListener(id => dispatch({ type: "closed", id }));
+function invalidate(tabId) {
+  dispatch({ type: "invalidate", tabId });
+}
+// Never queue tab objects, navigation URLs, titles or favicons.
+chrome.tabs?.onUpdated?.addListener((tabId, changes) => {
+  if ("url" in changes || changes.status === "loading" || changes.discarded) invalidate(tabId);
+});
+chrome.tabs?.onRemoved?.addListener(invalidate);
+chrome.tabs?.onDetached?.addListener(invalidate);
+chrome.tabs?.onReplaced?.addListener((_added, removed) => invalidate(removed));
 chrome.runtime.onStartup.addListener(() => dispatch({ type: "init" }));
 
 // Also reconcile on a cold worker wake in the middle of a browser session.

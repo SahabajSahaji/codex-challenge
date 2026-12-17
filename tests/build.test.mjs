@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { createController } from "../extension/controller.js";
 import { validCommand } from "../extension/session.js";
@@ -7,8 +8,13 @@ import { validCommand } from "../extension/session.js";
 const view = { type: "view" };
 const start = { type: "start", action: "Draft a paragraph", minutes: 5 };
 const testAlert = { type: "test" };
+const popupUrl = "chrome-extension://test/popup.html";
 const click = id => ({ type: "click", id });
 const cancel = id => ({ type: "cancel", id });
+const resume = id => ({ type: "return", id });
+const confirm = id => ({ type: "confirm", id });
+const abandon = id => ({ type: "abandon", id });
+const dismiss = id => ({ type: "dismiss", id });
 const wake = name => ({ type: "alarm", name });
 const fail = async () => { throw new Error("Simulated API failure"); };
 
@@ -18,13 +24,24 @@ function browser() {
     time: 1_800_000_000_000,
     win: { id: 2, type: "normal", focused: true },
     tab: { id: 3, windowId: 2, active: true, status: "complete", url: "https://work.test/a?q=1#b" },
-    alarms: new Map(), notices: new Map(), sent: [], popups: []
+    alarms: new Map(), notices: new Map(), sent: [], popups: [], updates: []
   };
   b.api = {
-    runtime: { getURL: name => "chrome-extension://test/" + name },
+    runtime: {
+      getURL: name => "chrome-extension://test/" + name,
+      getContexts: async () => [{ documentUrl: popupUrl, documentId: "popup", windowId: b.win.id }]
+    },
     action: { openPopup: async options => b.popups.push(options) },
-    windows: { getLastFocused: async () => b.win },
+    windows: {
+      getLastFocused: async () => b.win, get: async () => b.win, getAll: async () => [b.win]
+    },
     tabs: {
+      onUpdated: {}, onDetached: {}, onReplaced: {}, onRemoved: {},
+      get: async id => id === b.tab?.id ? b.tab : undefined,
+      update: async (id, changes) => {
+        b.updates.push({ id, changes });
+        b.tab.active = changes.active;
+      },
       query: async query => {
         assert.deepEqual(query, { active: true, windowId: b.win.id });
         return [b.tab];
@@ -66,10 +83,49 @@ async function ready() {
 }
 
 test("only popup commands with the approved fields can enter the queue", () => {
-  for (const cmd of [view, start, testAlert, cancel("id")]) assert.ok(validCommand(cmd));
+  for (const cmd of [view, start, testAlert, cancel("id"), resume("id"), confirm("id"),
+    abandon("id"), dismiss("id")]) assert.ok(validCommand(cmd));
   for (const invalid of [null, {}, [], click("id"), wake("id"), { ...start, target: {} },
     { ...start, deadline: 1 }, { ...start, minutes: "5" }, { ...start, action: null },
-    { ...view, id: 1 }, cancel(2), { type: "cancel" }]) assert.ok(!validCommand(invalid));
+    { ...view, id: 1 }, cancel(2), { type: "cancel" }, confirm(""), dismiss(1),
+    { ...confirm("id"), elapsedSeconds: 0 }, { ...resume("id"), tabId: 3 },
+    { ...start, documentId: "popup" }, { type: "invalidate", tabId: 3 }]) assert.ok(!validCommand(invalid));
+});
+
+test("R1 accepts a live toolbar popup when Chrome reports an unfocused single window", async () => {
+  for (const windowId of [2, -1]) {
+    const b = await ready();
+    b.win.focused = false;
+    b.api.runtime.getContexts = async filter => {
+      assert.deepEqual(filter, { contextTypes: ["POPUP"], documentUrls: [popupUrl] });
+      return [{ documentUrl: popupUrl, documentId: "popup", windowId }];
+    };
+    b.api.windows.getAll = async options => {
+      assert.deepEqual(options, { windowTypes: ["normal"], populate: false });
+      return [b.win];
+    };
+    const source = { url: popupUrl, documentId: windowId === -1 ? undefined : "popup" };
+    assert.equal((await b.send(start, source)).state, "running");
+    assert.equal(b.record.current.target.tabId, 3);
+  }
+});
+
+test("R1 rejects ambiguous window or document identity before querying any tab", async t => {
+  const popup = { documentId: "popup", windowId: -1 };
+  for (const contexts of [[], [{ documentId: "old", windowId: 2 }],
+    [{ documentId: "popup", windowId: 9 }], [{ documentId: "popup", windowId: -1, incognito: true }],
+    [popup, popup], [{ ...popup, documentUrl: "chrome-extension://test/other.html" }], [popup]]) {
+    const b = await ready();
+    b.win.focused = false;
+    b.api.runtime.getContexts = async () => contexts.map(c => ({ documentUrl: popupUrl, ...c }));
+    if (contexts.length === 1 && contexts[0] === popup) {
+      b.api.windows.getAll = async () => [b.win, { ...b.win, id: 4 }];
+    }
+    const query = t.mock.method(b.api.tabs, "query");
+    assert.match((await b.send(start, { url: popupUrl, documentId: "popup" })).error, /window/);
+    assert.equal(query.mock.callCount(), 0);
+    assert.equal(b.alarms.size, 0);
+  }
 });
 
 test("R1 trims and counts code points, accepts each duration, keeps the exact URL only as a salted digest", async () => {
@@ -115,11 +171,11 @@ test("R1 refuses unreadable, changing, restricted and non-work pages", async () 
   b.tab = tab;
   for (const change of [{ id: -1 }, { focused: false }, { type: "popup" }, { incognito: true }]) {
     b.win = { ...win, ...change };
-    assert.match((await b.send(start)).error, /HTTPS/);
+    assert.match((await b.send(start)).error, /window/);
   }
   b.win = win;
   b.api.tabs.query = fail;
-  assert.match((await b.send(start)).error, /HTTPS/);
+  assert.match((await b.send(start)).error, /read the work tab/);
   assert.equal(b.record.current, null);
   assert.equal(b.alarms.size, 0);
 });
@@ -364,12 +420,16 @@ test("worker routes browser events and rejects forged sources and caller-supplie
   b.api.alarms.onAlarm = listener("alarm");
   b.api.notifications.onClicked = listener("click");
   b.api.notifications.onClosed = listener("closed");
+  b.api.tabs.onUpdated = listener("updated");
+  b.api.tabs.onDetached = listener("detached");
+  b.api.tabs.onReplaced = listener("replaced");
+  b.api.tabs.onRemoved = listener("removed");
   t.mock.method(Date, "now", () => b.time);
   globalThis.chrome = b.api;
   t.after(() => { delete globalThis.chrome; });
   await import("../extension/worker.js");
 
-  const sender = { id: "test", url: b.api.runtime.getURL("popup.html") };
+  const sender = { id: "test", url: b.api.runtime.getURL("popup.html"), documentId: "popup" };
   function request(message, source = sender) {
     return new Promise(resolve => events.message(message, source, resolve));
   }
@@ -383,7 +443,9 @@ test("worker routes browser events and rejects forged sources and caller-supplie
   events.click(b.record.setup);
   assert.equal((await request(view)).state, "ready");
   assert.equal((await request({ ...start, deadline: 12 })).state, "error");
+  b.win.focused = false;
   const running = await request(start);
+  assert.equal(running.state, "running");
   b.time = running.deadline;
   events.alarm({ name: "break:" + running.id });
   assert.equal((await request(view)).state, "pending");
@@ -392,4 +454,172 @@ test("worker routes browser events and rejects forged sources and caller-supplie
   assert.equal((await request(view)).action, start.action);
   assert.deepEqual(b.popups, [{ windowId: b.win.id }]);
   assert.equal(b.sent.length, 2);
+  events.updated(3, { title: "ignore", favIconUrl: "ignore" });
+  events.removed(999);
+  assert.ok((await request(view)).canReturn);
+  for (const invalidate of [
+    () => events.updated(3, { status: "loading" }),
+    () => events.updated(3, { url: "https://work.test/a#changed" }),
+    () => events.updated(3, { discarded: true }),
+    () => events.detached(3),
+    () => events.replaced(44, 3),
+    () => events.removed(3)
+  ]) {
+    const { id } = await request(view);
+    invalidate();
+    assert.equal((await request(view)).canReturn, false);
+    assert.equal(b.record.current.target, null);
+    await request(abandon(id));
+    const next = await request(start);
+    b.time = next.deadline;
+    await request(view);
+  }
+});
+
+async function pending() {
+  const b = await ready();
+  const { id, deadline } = await b.send(start);
+  b.tab.active = false;
+  b.time = deadline + 8_000;
+  await b.send(wake("break:" + id));
+  return { b, id, deadline };
+}
+
+test("R4 reads only the saved tab ID, activates with one flag and leaves the break pending", async t => {
+  const { b, id } = await pending();
+  const lookup = t.mock.method(b.api.tabs, "get");
+  const query = t.mock.method(b.api.tabs, "query");
+  assert.equal(b.updates.length, 0);
+  const result = await b.send(resume(id));
+  assert.equal(result.returned, true);
+  assert.deepEqual(lookup.mock.calls.map(c => c.arguments), [[3], [3]]);
+  assert.equal(query.mock.callCount(), 0);
+  assert.deepEqual(b.updates, [{ id: 3, changes: { active: true } }]);
+  assert.equal((await b.send(view)).state, "pending");
+});
+
+test("R4 denies changed and inaccessible targets and retains manual recovery after restart", async () => {
+  for (const change of [{ id: 4 }, { windowId: 9 }, { status: "loading" }, { discarded: true },
+    { pendingUrl: "https://work.test/new" }, { url: undefined }, { url: "https://work.test/a?q=2#b" },
+    { url: "https://work.test/a?q=1#changed" }, { url: "https://work.test/new?q=1#b" },
+    { url: "https://other.test/a?q=1#b" }]) {
+    const { b, id } = await pending();
+    Object.assign(b.tab, change);
+    assert.equal((await b.send(resume(id))).canReturn, false);
+    assert.equal(b.record.current.target, null);
+    b.restart();
+    assert.equal((await b.send(view)).canReturn, false);
+    assert.equal(b.updates.length, 0);
+    await b.send(click("reminder:" + id));
+    assert.equal(b.popups.length, 1);
+    assert.equal((await b.send(confirm(id))).state, "result");
+  }
+});
+
+test("R4 failures before, during or after activation never redirect or retry a tab", async () => {
+  for (const inject of [
+    b => { b.win.type = "popup"; },
+    b => { b.api.tabs.get = fail; },
+    b => { b.api.tabs.update = fail; },
+    b => { b.api.tabs.update = async () => { b.tab.active = true; b.tab.url += "changed"; }; },
+    b => { b.api.tabs.update = async () => {}; }
+  ]) {
+    const { b, id } = await pending();
+    inject(b);
+    assert.equal((await b.send(resume(id))).canReturn, false);
+    assert.equal((await b.send(resume(id))).canReturn, false);
+    assert.equal(b.record.current.target, null);
+    assert.equal((await b.send(abandon(id))).state, "ready");
+  }
+});
+
+test("R4 an observed reload during lookup blocks activation even with an unchanged URL", async () => {
+  const { b, id } = await pending();
+  b.api.tabs.get = async () => {
+    b.send({ type: "invalidate", tabId: b.tab.id });
+    return b.tab;
+  };
+  assert.equal((await b.send(resume(id))).canReturn, false);
+  assert.deepEqual(b.updates, []);
+});
+
+test("R5 receipt time includes late delivery, excludes time in the queue and rounds to whole seconds", async () => {
+  for (const [ms, seconds] of [[42000, 42], [42499, 42], [42500, 43]]) {
+    const { b, id, deadline } = await pending();
+    await b.send(resume(id));
+    b.time = deadline + ms;
+    const confirmation = b.send(confirm(id));
+    b.time += 6000;
+    const result = { state: "result", id, elapsedSeconds: seconds };
+    assert.deepEqual(await confirmation, result);
+    b.restart();
+    assert.deepEqual(await b.send({ type: "init" }), result);
+    assert.deepEqual(await b.send(confirm(id)), result);
+  }
+});
+
+test("R5 stale, premature and out-of-order decisions cannot finish a session", async () => {
+  const b = await ready();
+  const running = await b.send(start);
+  const { id, deadline } = running;
+  b.time = deadline - 1;
+  const early = b.send(confirm(id));
+  b.time = deadline;
+  assert.deepEqual(await early, running);
+  const state = await b.send(confirm(id)); // first reconcile expiry
+  assert.equal(state.state, "pending");
+  for (const cmd of [dismiss(id), cancel(id), confirm("old"), resume("old"), abandon("old")]) {
+    assert.deepEqual(await b.send(cmd), state);
+  }
+  assert.equal(b.updates.length, 0);
+  assert.equal((await b.send(confirm(id))).elapsedSeconds, 0);
+  assert.equal((await b.send(dismiss("old"))).state, "result");
+  assert.equal((await b.send(dismiss(id))).state, "ready");
+});
+
+test("R5 and R6 first decision wins, sensitive fields disappear and stale events stay harmless", async () => {
+  for (const first of [confirm, abandon]) {
+    const { b, id } = await pending();
+    const [result] = await Promise.all([first(id), confirm(id), abandon(id), wake("break:" + id)].map(b.send));
+    assert.equal(b.notices.size, 0);
+    assert.equal(b.alarms.size, 0);
+    if (first === confirm) {
+      assert.equal(result.state, "result");
+      assert.deepEqual(b.record.current, { id, elapsedSeconds: 8 });
+      await b.send(dismiss(id));
+    } else {
+      assert.equal(result.state, "ready");
+    }
+    assert.deepEqual(b.record, { version: 1, setup: true, current: null });
+    b.tab.active = true; // Start the next break on the work tab again.
+    const next = await b.send(start);
+    assert.equal(next.state, "running");
+    assert.deepEqual(await b.send(cancel(id)), next);
+    assert.deepEqual(await b.send(click("reminder:" + id)), next);
+    assert.equal(b.sent.length, 2);
+  }
+});
+
+test("R6 storage failure never acknowledges an uncommitted terminal decision", async t => {
+  t.mock.method(console, "warn", () => {});
+  for (const operation of [confirm, abandon, dismiss]) {
+    const { b, id } = await pending();
+    if (operation === dismiss) await b.send(confirm(id));
+    const before = await b.send(view);
+    const count = b.notices.size;
+    b.api.storage.session.set = fail;
+    assert.equal((await b.send(operation(id))).state, "error");
+    assert.deepEqual(await b.send(view), before);
+    assert.equal(b.notices.size, count);
+  }
+});
+
+test("R6 and R7 manifest restricts permissions, blocks remote connections and declares an action shortcut", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../extension/manifest.json", import.meta.url)));
+  assert.deepEqual(manifest.permissions.sort(), ["activeTab", "alarms", "notifications", "storage"]);
+  assert.equal(manifest.incognito, "not_allowed");
+  for (const field of ["host_permissions", "content_scripts", "optional_permissions",
+    "optional_host_permissions", "externally_connectable"]) assert.equal(manifest[field], undefined);
+  assert.match(manifest.content_security_policy.extension_pages, /connect-src 'none'/);
+  assert.ok(manifest.commands._execute_action.suggested_key.default);
 });

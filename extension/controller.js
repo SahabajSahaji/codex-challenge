@@ -1,4 +1,5 @@
-import { breakView, transition, validateIntent, workTab, workWindow } from "./session.js";
+import { breakView, transition, validateIntent } from "./session.js";
+import { captureTarget, returnToTarget } from "./target.js";
 
 const alarmName = id => "break:" + id;
 const noticeName = id => "reminder:" + id;
@@ -10,10 +11,10 @@ const unavailable = {
   state: "blocked",
   error: "This browser couldn’t confirm notification access."
 };
-const pageError = "Open the toolbar on a fully loaded, regular HTTPS page in a normal window.";
 
 export function createController(api, now = Date.now) {
   const { alarms, notifications, storage } = api;
+  let activation = null;
 
   async function save(record) {
     await storage.session.set({ session: record });
@@ -39,7 +40,7 @@ export function createController(api, now = Date.now) {
   async function removeOrphans({ current, setup }) {
     await cleanup(async () => {
       for (const { name } of await alarms.getAll()) {
-        if (!current || current.alert || name !== alarmName(current.id)) {
+        if (!current?.deadline || current.alert || name !== alarmName(current.id)) {
           await alarms.clear(name);
         }
       }
@@ -62,29 +63,12 @@ export function createController(api, now = Date.now) {
     }
   }
 
-  async function captureTarget(id) {
-    const win = await api.windows.getLastFocused();
-    if (!workWindow(win)) return null;
-    const [tab] = await api.tabs.query({ active: true, windowId: win.id });
-    if (!workTab(tab, win.id)) return null;
-
-    const bytes = new TextEncoder().encode(id + "\0" + tab.url);
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const digest = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
-    return { windowId: win.id, tabId: tab.id, digest };
-  }
-
-  async function start(record, message) {
+  async function start(record, message, source) {
     const intent = validateIntent(message);
     if (intent.error) return { state: "ready", error: intent.error };
     const id = crypto.randomUUID();
-    let target;
-    try {
-      target = await captureTarget(id);
-    } catch {
-      return { state: "ready", error: pageError };
-    }
-    if (!target) return { state: "ready", error: pageError };
+    const { target, error } = await captureTarget(api, id, source);
+    if (error) return { state: "ready", error };
 
     const current = { id, action: intent.action, deadline: now() + intent.duration, target };
     try {
@@ -108,7 +92,7 @@ export function createController(api, now = Date.now) {
     }
   }
 
-  async function empty(record, message) {
+  async function empty(record, message, source) {
     const { setup } = record;
     if (!await permissionGranted()) {
       if (setup) await save({ ...record, setup: null });
@@ -118,10 +102,13 @@ export function createController(api, now = Date.now) {
     if (!alarms?.create || !alarms.get || !alarms.getAll || !alarms.clear || !alarms.onAlarm ||
         !notifications.create || !notifications.getAll || !notifications.clear ||
         !notifications.onClicked || !notifications.onClosed || !api.action?.openPopup ||
-        !api.tabs?.query || !api.windows?.getLastFocused) return unsupported;
+        !api.tabs?.query || !api.tabs.get || !api.tabs.update || !api.tabs.onUpdated ||
+        !api.tabs.onRemoved || !api.tabs.onDetached || !api.tabs.onReplaced ||
+        !api.windows?.getLastFocused || !api.windows.get || !api.windows.getAll ||
+        !api.runtime.getContexts) return unsupported;
 
     if (setup === true) {
-      return message.type === "start" ? start(record, message) : { state: "ready" };
+      return message.type === "start" ? start(record, message, source) : { state: "ready" };
     }
     if (message.type === "test") {
       const id = "test:" + crypto.randomUUID();
@@ -162,25 +149,66 @@ export function createController(api, now = Date.now) {
     return breakView(current);
   }
 
-  async function handle(message, receivedAt) {
+  async function finish(session, result = null) {
+    const { id } = session.current;
+    const next = { ...session, current: result };
+    // Replace, never merge, so neither the task nor the target survives.
+    await save(next);
+    await cleanup(() => alarms.clear(alarmName(id)));
+    await cleanup(() => notifications.clear(noticeName(id)));
+    return result ? breakView(result) : empty(next, { type: "view" });
+  }
+
+  async function returnToTask(session) {
+    const { current } = session;
+    if (!current.target) return breakView(current);
+    activation = { tabId: current.target.tabId, interrupted: false };
+    try {
+      if (await returnToTarget(api, current, () => activation.interrupted)) {
+        return { ...breakView(current), returned: true };
+      }
+      const unavailable = { ...current, target: null };
+      await save({ ...session, current: unavailable });
+      return breakView(unavailable);
+    } finally {
+      activation = null;
+    }
+  }
+
+  async function handle(message, receivedAt, source) {
     if (!storage?.session?.get || !storage.session.set) return unsupported;
     const { session = { version: 1, setup: null, current: null } } = await storage.session.get("session");
     if (session.version !== 1) return unsupported;
     if (message.type === "init") await removeOrphans(session);
+    if (message.type === "invalidate") {
+      if (session.current?.target?.tabId !== message.tabId) return;
+      session.current = { ...session.current, target: null };
+      await save(session);
+    }
     const { current } = session;
     switch (transition(current, message, receivedAt)) {
       case "empty":
-        return empty(session, message);
+        return empty(session, message, source);
       case "cancel":
-        await save({ ...session, current: null });
-        await cleanup(() => alarms.clear(alarmName(current.id)));
-        return empty({ ...session, current: null }, { type: "view" });
+      case "abandon":
+      case "dismiss":
+        return finish(session);
+      case "confirm":
+        return finish(session, {
+          id: current.id, elapsedSeconds: Math.round((receivedAt - current.deadline) / 1000)
+        });
+      case "result":
+        return breakView(current);
+      case "return":
+        return returnToTask(session);
       case "expire":
         return expire(session);
       case "pending":
         if (message.type === "click" && message.id === noticeName(current.id)) {
           try {
-            await api.action.openPopup({ windowId: current.target.windowId });
+            const windowId = current.target?.windowId ??
+              (await api.windows.getLastFocused({ windowTypes: ["normal"] })).id;
+            await api.action.openPopup({ windowId });
           } catch {
             console.warn("Could not open the reminder. Use the toolbar action.");
           }
@@ -203,10 +231,13 @@ export function createController(api, now = Date.now) {
   }
 
   let queue = Promise.resolve();
-  return function dispatch(message) {
+  return function dispatch(message, source) {
     // Use event receipt order even if storage completes after the deadline.
     const receivedAt = now();
-    queue = queue.then(() => handle(message, receivedAt)).catch(() => {
+    if (message.type === "invalidate" && activation && message.tabId === activation.tabId) {
+      activation.interrupted = true;
+    }
+    queue = queue.then(() => handle(message, receivedAt, source)).catch(() => {
       console.warn("Smart Break Recovery couldn’t verify session state.");
       return { state: "error", error: "Couldn’t verify the saved break. Reload its status before continuing." };
     });

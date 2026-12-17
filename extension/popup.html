@@ -39,8 +39,22 @@
         <strong>Your next action</strong>
         <p id="saved" dir="auto"></p>
       </div>
-      <p id="guidance"></p>
-      <button id="cancel" type="button">Cancel break</button>
+      <p id="delivery" role="status" hidden></p>
+      <p id="guidance" aria-live="polite"></p>
+      <button id="cancel" class="secondary" type="button" data-command="cancel">Cancel break</button>
+      <div id="decisions" hidden>
+        <button id="return" type="button" data-command="return">Return to task</button>
+        <button id="confirm" type="button" data-command="confirm">I've started</button>
+        <button id="abandon" class="quiet" type="button" data-command="abandon">Abandon break</button>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <div class="note">
+        <strong>Time to restart</strong>
+        <p id="elapsed"></p>
+      </div>
+      <p>Measured from the end of your break until you chose “I've started”.</p>
+      <button type="button" data-command="dismiss">Dismiss</button>
     </section>
     <button id="reload" type="button" hidden>Reload status</button>
   </main>

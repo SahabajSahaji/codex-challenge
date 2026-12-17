@@ -12,7 +12,11 @@ export function validCommand(message) {
       return count === 3 && typeof message.action === "string" &&
         typeof message.minutes === "number";
     case "cancel":
-      return count === 2 && typeof message.id === "string";
+    case "return":
+    case "confirm":
+    case "abandon":
+    case "dismiss":
+      return count === 2 && typeof message.id === "string" && message.id.length > 0;
     default:
       return false;
   }
@@ -33,12 +37,12 @@ function validId(id) {
   return Number.isSafeInteger(id) && id > 0;
 }
 
-export function workWindow(win) {
-  return win?.type === "normal" && win.focused && !win.incognito && validId(win.id);
+export function normalWindow(win) {
+  return win?.type === "normal" && !win.incognito && validId(win.id);
 }
 
 export function workTab(tab, windowId) {
-  if (!validId(tab?.id) || tab.windowId !== windowId || !tab.active ||
+  if (!validId(tab?.id) || tab.windowId !== windowId ||
       tab.incognito || tab.discarded || tab.status !== "complete" || tab.pendingUrl ||
       typeof tab.url !== "string" || !URL.canParse(tab.url)) return false;
 
@@ -50,14 +54,23 @@ export function workTab(tab, windowId) {
 
 export function transition(current, command, receivedAt) {
   if (!current) return "empty";
-  if (current.alert) return "pending";
+  const matches = command.id === current.id;
+  if (current.elapsedSeconds !== undefined) {
+    return matches && command.type === "dismiss" ? "dismiss" : "result";
+  }
+  if (current.alert) {
+    if (matches && receivedAt >= current.deadline &&
+        ["confirm", "abandon", "return"].includes(command.type)) return command.type;
+    return "pending";
+  }
   if (receivedAt >= current.deadline) return "expire";
-  if (command.type === "cancel" && command.id === current.id) return "cancel";
+  if (matches && command.type === "cancel") return "cancel";
   return "running";
 }
 
-export function breakView({ id, action, deadline, alert }) {
+export function breakView({ id, action, deadline, alert, target, elapsedSeconds }) {
+  if (elapsedSeconds !== undefined) return { state: "result", id, elapsedSeconds };
   return alert
-    ? { state: "pending", action, deadline, alert }
+    ? { state: "pending", id, action, deadline, alert, canReturn: !!target }
     : { state: "running", id, action, deadline };
 }

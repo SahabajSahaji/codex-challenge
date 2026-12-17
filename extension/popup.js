@@ -8,6 +8,7 @@ const titles = {
   ready: "Plan a break",
   running: "On break",
   pending: "Break over",
+  result: "Back at work",
   error: "Check break status"
 };
 const instructions = {
@@ -15,8 +16,7 @@ const instructions = {
   waiting: "After clicking the alert, reopen Smart Break Recovery on your work tab. If you missed it, send another.",
   blocked: "Enable alerts for this browser, then check again."
 };
-const guidance = {
-  submitted: "You can reopen this reminder from the toolbar.",
+const delivery = {
   claimed: "Alert delivery is uncertain. No second alert will be sent.",
   failed: "The alert couldn’t be sent. Your next action is still available here."
 };
@@ -34,6 +34,7 @@ function updateCount() {
 function render(next) {
   const { state } = next;
   const changed = view?.state !== state;
+  const lostTarget = view?.canReturn && !next.canReturn && state === "pending";
   view = next;
   element("heading").textContent = titles[state];
   element("error").textContent = view.error || "";
@@ -41,6 +42,10 @@ function render(next) {
   element("plan").hidden = state !== "ready";
   element("break").hidden = state !== "running" && state !== "pending";
   element("cancel").hidden = state !== "running";
+  element("decisions").hidden = state !== "pending";
+  element("return").hidden = !view.canReturn;
+  element("confirm").classList.toggle("secondary", !!view.canReturn);
+  element("result").hidden = state !== "result";
   element("reload").hidden = state !== "error" && state !== "blocked";
   element("test").hidden = state === "blocked";
   element("instructions").textContent = instructions[state] || "";
@@ -52,14 +57,25 @@ function render(next) {
     updateCount();
   }
   element("saved").textContent = view.action || "";
+  element("saved").tabIndex = element("saved").scrollHeight > element("saved").clientHeight ? 0 : -1;
+  element("elapsed").textContent = state === "result"
+    ? view.elapsedSeconds + (view.elapsedSeconds === 1 ? " second" : " seconds") : "";
+  element("delivery").hidden = !delivery[view.alert];
+  element("delivery").textContent = delivery[view.alert] || "";
+  element("time").textContent = "";
+  element("guidance").textContent = "";
   if (view.deadline) {
     const time = new Date(view.deadline).toLocaleTimeString();
     element("time").textContent = (state === "running" ? "Ends at " : "Ended at ") + time;
-    element("guidance").textContent = state === "running"
-      ? "You can close this popup. Keep the browser open and your device awake."
-      : guidance[view.alert];
+    if (state === "running") {
+      element("guidance").textContent = "You can close this popup. Keep the browser open and your device awake.";
+    } else {
+      element("guidance").textContent = view.canReturn
+        ? "After you start working, reopen this popup from the toolbar and choose “I've started”."
+        : "The original tab is unavailable. Resume manually, then choose “I've started”, or abandon this break.";
+    }
   }
-  if (changed) element("heading").focus();
+  if (changed || lostTarget) element("heading").focus();
 }
 
 async function request(message = { type: "view" }) {
@@ -68,6 +84,7 @@ async function request(message = { type: "view" }) {
     return;
   }
   busy = true;
+  const previousFocus = document.activeElement;
   for (const button of document.querySelectorAll("button")) button.disabled = true;
   try {
     const reply = await chrome.runtime.sendMessage(message);
@@ -77,6 +94,7 @@ async function request(message = { type: "view" }) {
       reply.error ??= view.error;
     }
     render(reply);
+    if (reply.returned) window.close();
   } catch {
     // Read back the authoritative record. Never replay a lost mutation.
     render({ state: "error", error: "Connection interrupted. Reload status to check your break." });
@@ -84,6 +102,9 @@ async function request(message = { type: "view" }) {
   } finally {
     busy = false;
     for (const button of document.querySelectorAll("button")) button.disabled = false;
+    if (document.activeElement === document.body && previousFocus?.matches("button")) {
+      previousFocus.focus();
+    }
     if (refreshNeeded) {
       refreshNeeded = false;
       request();
@@ -94,7 +115,9 @@ async function request(message = { type: "view" }) {
 element("action").addEventListener("input", updateCount);
 element("test").addEventListener("click", () => request({ type: "test" }));
 element("reload").addEventListener("click", () => request());
-element("cancel").addEventListener("click", () => request({ type: "cancel", id: view.id }));
+for (const button of document.querySelectorAll("[data-command]")) {
+  button.addEventListener("click", () => request({ type: button.dataset.command, id: view.id }));
+}
 element("plan").addEventListener("submit", event => {
   event.preventDefault();
   request({
